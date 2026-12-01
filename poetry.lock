@@ -211,20 +211,20 @@ pyflakes = ">=4.0.0,<4.1.0"
 
 [[package]]
 name = "guessit"
-version = "4.5.4"
+version = "4.5.5"
 description = "GuessIt - a library for guessing information from video filenames."
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "guessit-4.5.4-py3-none-any.whl", hash = "sha256:739e15b4858f6b45c7de1593f4d4fb73b93e4ab9f0a88975393880405a9e9c37"},
-    {file = "guessit-4.5.4.tar.gz", hash = "sha256:a1a892d0a08b5bfb6211c1c99019d1e1c9568eab19d95b6e7c93ff526d5b2739"},
+    {file = "guessit-4.5.5-py3-none-any.whl", hash = "sha256:1c80601032ff471bc1b57ae17a8a8de03e1deff5f7e7d8de41fc8f45a5e93cd3"},
+    {file = "guessit-4.5.5.tar.gz", hash = "sha256:fe1d6a3881d1b5f4bc3b451257fcc7b405fa5af94785f7696b544e360c79368b"},
 ]
 
 [package.dependencies]
 babelfish = ">=0.6.1"
 python-dateutil = ">=2.8.0"
-rebulk = ">=6.0.2,<7"
+rebulk = ">=6.0.3,<7"
 
 [package.extras]
 regex = ["regex"]
@@ -4538,14 +4538,14 @@ files = [
 
 [[package]]
 name = "rebulk"
-version = "6.0.2"
+version = "6.0.3"
 description = "Rebulk - Define simple search patterns in bulk to perform advanced matching on any string."
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "rebulk-6.0.2-py3-none-any.whl", hash = "sha256:3d9b1968f66adb93241d4379e0bc648e3eb965761502938cb44c247aeb358802"},
-    {file = "rebulk-6.0.2.tar.gz", hash = "sha256:91d792483690aeb249bb56b3357598dd658f0f533066680db8c3e1b6f7dc8929"},
+    {file = "rebulk-6.0.3-py3-none-any.whl", hash = "sha256:72f777209e9a3bba473cc77eed516a960f4416c137def89e1937f2bc9e4d2849"},
+    {file = "rebulk-6.0.3.tar.gz", hash = "sha256:279ee02bb83d6b9c2bd1a54805ef0db30e0721d0c7653fe59c4565b47e2a0800"},
 ]
 
 [package.extras]
