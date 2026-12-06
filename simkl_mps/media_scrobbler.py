@@ -53,7 +53,7 @@ except ImportError:
 from simkl_mps.utils.constants import PLAYING, PAUSED, STOPPED, DEFAULT_POLL_INTERVAL
 from simkl_mps.config_manager import get_setting, DEFAULT_THRESHOLD, DEFAULT_MIN_REWATCH_WATCH_SECONDS
 from simkl_mps.watch_history_manager import WatchHistoryManager
-from simkl_mps.utils.path_filter import is_path_allowed
+from simkl_mps.utils.path_filter import is_path_allowed, strip_windows_extended_prefix
 
 class MediaScrobbler:
     """
@@ -612,6 +612,7 @@ class MediaScrobbler:
             try:
                 filepath = integration.get_current_filepath(process_name)
                 if filepath:
+                    filepath = strip_windows_extended_prefix(filepath)
                     player_name = integration.__class__.__name__.replace("Integration", "")
                     logger.debug(f"Retrieved filepath from {player_name}: {filepath}")
                     return filepath

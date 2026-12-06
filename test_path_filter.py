@@ -288,6 +288,97 @@ def test_potplayer_hidden_extension_prefers_video_not_subtitle():
     assert integ._resolve_full_path("Show", 1) == "D:/dl/Show.mkv"
 
 
+# --- Windows extended-length path prefixes (\\?\, \\?\UNC\, \\.\) ---
+
+def test_strip_windows_extended_prefix_variants():
+    strip = path_filter.strip_windows_extended_prefix
+    assert strip(r"\\?\I:\TV\It's Always Sunny in Philadelphia\S01E01.mkv") == (
+        r"I:\TV\It's Always Sunny in Philadelphia\S01E01.mkv"
+    )
+    assert strip(r"\\?\UNC\nas\media\TV\ep.mkv") == r"\\nas\media\TV\ep.mkv"
+    assert strip(r"\\?\unc\nas\media\TV\ep.mkv") == r"\\nas\media\TV\ep.mkv"
+    assert strip("//?/I:/TV/ep.mkv") == "I:/TV/ep.mkv"
+    assert strip("//?/UNC/nas/media/TV/ep.mkv") == "//nas/media/TV/ep.mkv"
+    assert strip(r"\\.\I:\TV\ep.mkv") == r"I:\TV\ep.mkv"
+    # Non-file device/volume paths and normal paths must remain untouched
+    assert strip(r"\\.\pipe\mpv-pipe") == r"\\.\pipe\mpv-pipe"
+    assert strip(r"\\?\Volume{1234-5678}\ep.mkv") == r"\\?\Volume{1234-5678}\ep.mkv"
+    assert strip(r"I:\TV\ep.mkv") == r"I:\TV\ep.mkv"
+    assert strip("/mnt/tv/ep.mkv") == "/mnt/tv/ep.mkv"
+
+
+def test_windows_extended_path_matches_allow_and_deny_rules():
+    """Simulate Windows path semantics so \\?\\I:\\TV\\... is tested on any OS."""
+    import ntpath
+    from pathlib import PureWindowsPath
+
+    class _FakeOS:
+        path = ntpath
+        sep = "\\"
+        altsep = "/"
+
+    saved = (
+        path_filter.os,
+        path_filter.Path,
+        path_filter.PurePath,
+        path_filter._is_case_sensitive_filesystem,
+    )
+    path_filter.os = _FakeOS
+    # Simulate Path.resolve() returning the string (or even re-adding \\?\)
+    class _FakePath(PureWindowsPath):
+        def resolve(self, strict=False):
+            return PureWindowsPath("\\\\?\\" + str(self)) if str(self)[1:2] == ":" else self
+
+    path_filter.Path = _FakePath
+    path_filter.PurePath = PureWindowsPath
+    path_filter._is_case_sensitive_filesystem = lambda: False
+    try:
+        # Exact scenario from issue #207
+        file_path = r"\\?\I:\TV\It's Always Sunny in Philadelphia\S01E01.mkv"
+        assert is_path_allowed(file_path, allow_dirs=[r"I:\TV"]) is True
+        assert is_path_allowed(file_path, allow_dirs=[r"i:\tv"]) is True
+        assert is_path_allowed(file_path, allow_dirs=[r"I:\Movies"]) is False
+        assert is_path_allowed(file_path, allow_dirs=[], deny_dirs=[r"I:\TV"]) is False
+        # Rule itself has \\?\ prefix
+        assert is_path_allowed(r"I:\TV\ep.mkv", allow_dirs=[r"\\?\I:\TV"]) is True
+        # UNC extended-length path
+        unc_file = r"\\?\UNC\nas\media\TV\ep.mkv"
+        assert is_path_allowed(unc_file, allow_dirs=[r"\\nas\media\TV"]) is True
+        assert is_path_allowed(unc_file, allow_dirs=[r"\\nas\media\Movies"]) is False
+    finally:
+        (
+            path_filter.os,
+            path_filter.Path,
+            path_filter.PurePath,
+            path_filter._is_case_sensitive_filesystem,
+        ) = saved
+
+
+def test_scrobbler_get_current_filepath_strips_windows_extended_prefix():
+    import importlib
+    import types
+
+    if "simkl_mps" not in sys.modules:
+        package = types.ModuleType("simkl_mps")
+        package.__path__ = [os.path.join(_HERE, "simkl_mps")]
+        sys.modules["simkl_mps"] = package
+
+    media_scrobbler_mod = importlib.import_module("simkl_mps.media_scrobbler")
+    MediaScrobbler = media_scrobbler_mod.MediaScrobbler
+
+    class _FakeIntegration:
+        def get_current_filepath(self, process_name=None):
+            return r"\\?\I:\TV\It's Always Sunny in Philadelphia\S01E01.mkv"
+
+    scrobbler = MediaScrobbler.__new__(MediaScrobbler)
+    scrobbler._get_player_integration = lambda name: _FakeIntegration()
+    scrobbler._last_connection_error_log = {}
+
+    assert scrobbler.get_current_filepath("potplayermini64.exe") == (
+        r"I:\TV\It's Always Sunny in Philadelphia\S01E01.mkv"
+    )
+
+
 def _run_standalone():
     fns = [v for k, v in sorted(globals().items())
            if k.startswith("test_") and callable(v)]
