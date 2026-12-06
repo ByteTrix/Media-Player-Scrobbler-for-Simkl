@@ -18,15 +18,37 @@ def _is_case_sensitive_filesystem() -> bool:
     return system not in {"windows", "darwin"}
 
 
+def strip_windows_extended_prefix(path_value: str) -> str:
+    """Strip Windows extended-length path prefixes (e.g. '\\\\?\\' and '\\\\?\\UNC\\')."""
+    if not path_value or len(path_value) < 4:
+        return path_value
+
+    prefix = path_value[:4]
+    if prefix in ("\\\\?\\", "//?/", "\\\\?/", "//?\\"):
+        rest = path_value[4:]
+        if len(rest) >= 4 and rest[:3].lower() == "unc" and rest[3] in ("\\", "/"):
+            sep = "\\" if "\\" in prefix else "/"
+            return f"{sep}{sep}{rest[4:]}"
+        if len(rest) >= 2 and rest[0].isalpha() and rest[1] == ":":
+            return rest
+    elif prefix in ("\\\\.\\", "//./", "\\\\./", "//.\\"):
+        rest = path_value[4:]
+        if len(rest) >= 2 and rest[0].isalpha() and rest[1] == ":":
+            return rest
+
+    return path_value
+
+
 def _normalize_path(path_value: str, case_sensitive: bool) -> str:
     """Normalize for comparison; relative paths aren't resolved against the CWD."""
-    expanded = os.path.expanduser(path_value)
+    cleaned = strip_windows_extended_prefix(path_value)
+    expanded = os.path.expanduser(cleaned)
     if os.path.isabs(expanded):
         try:
             resolved = str(Path(expanded).resolve(strict=False))
         except Exception:
             resolved = os.path.abspath(expanded)
-        normalized = os.path.normpath(resolved)
+        normalized = os.path.normpath(strip_windows_extended_prefix(resolved))
     else:
         normalized = os.path.normpath(expanded)
     return normalized if case_sensitive else normalized.lower()
@@ -34,7 +56,8 @@ def _normalize_path(path_value: str, case_sensitive: bool) -> str:
 
 def _normalize_pattern(pattern_value: str, case_sensitive: bool) -> str:
     """Normalize a pattern for glob/path matching while preserving wildcards."""
-    expanded = os.path.expanduser(pattern_value)
+    cleaned = strip_windows_extended_prefix(pattern_value)
+    expanded = os.path.expanduser(cleaned)
     normalized = os.path.normpath(expanded)
     return normalized if case_sensitive else normalized.lower()
 
