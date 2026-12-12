@@ -1,6 +1,7 @@
 import pytest
 from unittest.mock import MagicMock, patch
 from simkl_mps.media_scrobbler import MediaScrobbler
+from simkl_mps.players.mpc import MPCHCIntegration
 from simkl_mps.utils.constants import PLAYING, PAUSED, STOPPED
 
 
@@ -34,6 +35,28 @@ def test_media_scrobbler_syncs_discord_on_playing(mock_rpc_cls, tmp_path):
     assert kwargs["season"] == 2
     assert kwargs["episode"] == 2
     assert kwargs["is_paused"] is False
+
+
+@patch("simkl_mps.media_scrobbler.DiscordRPCManager")
+def test_mpc_hc_playback_without_simkl_match_updates_discord(mock_rpc_cls, tmp_path, monkeypatch):
+    scrobbler = MediaScrobbler(app_data_dir=tmp_path)
+    mpc = MPCHCIntegration(base_url="http://localhost:13579")
+    monkeypatch.setattr(scrobbler, "_get_player_integration", lambda _: mpc)
+    monkeypatch.setattr(mpc, "get_vars", lambda port=None: {
+        "filepath": "C:/Videos/Local.Movie.2024.mkv",
+        "state": "2",
+        "position": "120000",
+        "duration": "3600000",
+    })
+
+    scrobbler.process_window({"process_name": "mpc-hc64.exe", "title": "Local Movie - MPC-HC"})
+
+    assert scrobbler.simkl_id is None
+    update = mock_rpc_cls.return_value.update_presence
+    update.assert_called_once()
+    assert update.call_args.kwargs["title"] == "Local Movie (2024)"
+    assert update.call_args.kwargs["year"] is None
+    assert update.call_args.kwargs["simkl_id"] is None
 
 
 @patch("simkl_mps.media_scrobbler.DiscordRPCManager")

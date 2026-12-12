@@ -1705,7 +1705,8 @@ class MediaScrobbler:
                 self._discord_reported_state = "cleared"
             return
 
-        if self.state == STOPPED or not self.movie_name:
+        title = self.movie_name or self.currently_tracking
+        if self.state == STOPPED or not title:
             if self._discord_reported_state != "cleared":
                 self.discord_rpc.clear_presence()
                 self._discord_reported_state = "cleared"
@@ -1774,8 +1775,8 @@ class MediaScrobbler:
 
         is_paused = (self.state == PAUSED)
         self.discord_rpc.update_presence(
-            title=self.movie_name,
-            year=year,
+            title=title,
+            year=year if self.movie_name else None,
             media_type=self.media_type or "movie",
             season=self.display_season or self.season,
             episode=self.display_episode or self.episode,
